@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/invokation-games/ivk-match-dotnet-sdk/compare/Invokation.Match.Sdk-v1.3.0...Invokation.Match.Sdk-v1.4.0) (2026-05-19)
+
+
+### Features
+
+* sync protos to 9191b50 ([#22](https://github.com/invokation-games/ivk-match-dotnet-sdk/issues/22)) ([2b7ea6b](https://github.com/invokation-games/ivk-match-dotnet-sdk/commit/2b7ea6be1fe37f90187a3196bed79efa3e75034d))
+
 ## [1.3.0](https://github.com/invokation-games/ivk-match-dotnet-sdk/compare/Invokation.Match.Sdk-v1.2.0...Invokation.Match.Sdk-v1.3.0) (2026-05-11)
 
 
