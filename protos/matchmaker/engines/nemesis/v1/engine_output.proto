@@ -5,9 +5,38 @@ package matchmaker.engines.nemesis.v1;
 message EngineOutput {
   // Team composition. Each player_id refers to a Player in some Ticket's engine_input.
   repeated Team teams = 1;
+
+  // Per-attribute intersection across all tickets in the matched bundle.
+  repeated Attribute attributes = 2;
+
+  // Unset when the bundle had no host candidates to choose from
+  // (host selection was not applicable for this match).
+  HostSelection host = 3;
+
+  // The intersection of a single attr_filter across all tickets in the bundle.
+  message Attribute {
+    // The attr_filter key (e.g. "playlist", "platform", "region_pref").
+    string name = 1;
+
+    // Values accepted by every ticket in the bundle.
+    // Empty list means "any value accepted" (all tickets were wildcard on this
+    // attribute). Incompatible bundles never reach engine output, so empty is
+    // never used to signal "no overlap".
+    repeated string accepts = 2;
+  }
 }
 
 message Team {
   string id = 1;
   repeated string player_ids = 2;
+}
+
+// Present only when the bundle had host candidates.
+message HostSelection {
+  // The host preferred for this match. Always set when HostSelection is present.
+  string preferred = 1;
+
+  // All hosts mutually acceptable to every ticket in the bundle.
+  // `chosen` is always a member of this list.
+  repeated string acceptable = 2;
 }
