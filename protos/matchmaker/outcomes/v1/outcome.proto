@@ -66,6 +66,10 @@ enum RemovalReason {
   REMOVAL_REASON_CLEAR_COMMAND = 1;
   REMOVAL_REASON_QUEUE_CONFIG_CHANGED = 2;
   REMOVAL_REASON_QUEUE_RETIRED = 3;
+  // A ruleset's engine params were hot-reloaded in place and the new params
+  // strand a previously-valid pooled ticket (e.g. an `attr_filter` change it
+  // no longer satisfies). The pool revalidation sweep removes it.
+  REMOVAL_REASON_RULESET_PARAMS_CHANGED = 4;
 }
 
 // Emitted when a ticket cannot be hydrated into a queue's typed pool because
