@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/invokation-games/ivk-match-dotnet-sdk/compare/Invokation.Match.Sdk-v1.4.0...Invokation.Match.Sdk-v1.5.0) (2026-06-22)
+
+
+### Features
+
+* sync protos to afe2374 ([#24](https://github.com/invokation-games/ivk-match-dotnet-sdk/issues/24)) ([d14e683](https://github.com/invokation-games/ivk-match-dotnet-sdk/commit/d14e68305436999f7c67a86d1417248170480144))
+
 ## [1.4.0](https://github.com/invokation-games/ivk-match-dotnet-sdk/compare/Invokation.Match.Sdk-v1.3.0...Invokation.Match.Sdk-v1.4.0) (2026-05-19)
 
 
