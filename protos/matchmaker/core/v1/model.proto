@@ -88,6 +88,59 @@ message CancelTicketRequest {
 }
 message CancelTicketResponse {}
 
+message GetTicketRequest {
+  string queue_id = 1;
+  string ticket_id = 2;
+}
+
+// A ticket's status, read after catching up with the leader.
+message GetTicketResponse {
+  oneof status {
+    Waiting waiting = 1;
+    Matched matched = 2;
+    Cancelled cancelled = 3;
+    Expired expired = 4;
+    // The ticket was accepted, but its finished record has been swept, so
+    // how it finished is no longer known.
+    AcceptedEarlier accepted_earlier = 5;
+    // No record of the ticket. This does not prove it was never accepted or
+    // matched: reconcile delayed outcomes before starting another search.
+    Unknown unknown = 6;
+    // The ticket was taken out of the pool while it was waiting.
+    Removed removed = 7;
+  }
+
+  message Waiting {}
+  message Matched {
+    // The match ID, also the ID ReactivateTickets takes.
+    string match_id = 1;
+  }
+  message Cancelled {}
+  message Expired {}
+  message AcceptedEarlier {}
+  message Unknown {}
+  message Removed {
+    RemovalReason reason = 1;
+  }
+}
+
+// Why a ticket or backfill request was taken out of the pool.
+enum RemovalReason {
+  REMOVAL_REASON_UNSPECIFIED = 0;
+  REMOVAL_REASON_CLEAR_COMMAND = 1;
+  REMOVAL_REASON_QUEUE_CONFIG_CHANGED = 2;
+  REMOVAL_REASON_QUEUE_RETIRED = 3;
+  // A ruleset's engine params were hot-reloaded in place and the new params
+  // strand a previously-valid pooled ticket (e.g. an `attr_filter` change it
+  // no longer satisfies). The pool revalidation sweep removes it.
+  REMOVAL_REASON_RULESET_PARAMS_CHANGED = 4;
+  // The queue owner could not project a committed record with its current
+  // build (payload no longer decodes, fails validation or exceeds the
+  // queue's completion limits). The record is removed instead of stalling
+  // the queue.
+  REMOVAL_REASON_PAYLOAD_REJECTED = 5;
+}
+
 message Match {
   // Match ID added to telemetry.
   string id = 1;
@@ -122,58 +175,6 @@ message Backfill {
   google.protobuf.Timestamp created_at = 4;
 }
 
-// Debug API: Query pool tickets
-//--------------------------------------------------------------
-
-// Request to query pool tickets for debugging purposes.
-// All filters are optional and combined with AND logic.
-message ListPoolTicketsRequest {
-  // Optional: Filter to a specific queue
-  optional string queue_id = 1;
-
-  // Optional: Only return tickets older than this (seconds since created_at)
-  optional int64 min_age_seconds = 2;
-
-  // Optional: Include expired tickets (default: false)
-  optional bool include_expired = 3;
-
-  // Pagination: max results (default: 100, max: 1000)
-  optional int32 limit = 4;
-
-  // Pagination: offset token from previous response
-  optional string page_token = 5;
-}
-
-// Response containing pool tickets matching the query.
-message ListPoolTicketsResponse {
-  // Matching tickets with pool metadata
-  repeated PoolTicketInfo tickets = 1;
-
-  // Total count of matching tickets (before pagination)
-  int64 total_count = 2;
-
-  // Token for next page, empty if no more results
-  string next_page_token = 3;
-}
-
-// Information about a pool ticket, including pool-specific metadata.
-message PoolTicketInfo {
-  // The ticket data
-  Ticket ticket = 1;
-
-  // Which queue this ticket belongs to
-  string queue_id = 2;
-
-  // How long the ticket has been waiting (seconds since created_at)
-  int64 age_seconds = 3;
-
-  // Whether the ticket is active (visible in pools)
-  bool is_active = 4;
-
-  // Whether the ticket has expired (should be cleaned up)
-  bool is_expired = 5;
-}
-
 // ReactivateTickets: Move resolved tickets back to active state.
 // Used for MultiQueue reconciliation — when a ticket is resolved in multiple
 // queues, the reconciliation step discards losing matches and reactivates their tickets.
@@ -182,10 +183,14 @@ message PoolTicketInfo {
 message ReactivateTicketsRequest {
   string queue_id = 1;
   repeated string ticket_ids = 2;
+  // Required UUID of the match being undone. Only tickets still resolved by
+  // this match are reactivated. Active tickets are already successful; tickets
+  // resolved by another match, cancelled, expired or missing are returned failed.
+  string match_id = 3;
 }
 
 message ReactivateTicketsResponse {
-  // IDs of tickets that could not be reactivated (not found in the pool or not in Resolved state).
+  // IDs missing, cancelled, expired, or resolved by a different match.
   // Empty when all tickets were successfully reactivated.
   repeated string failed_ticket_ids = 1;
 }

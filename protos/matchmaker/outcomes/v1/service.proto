@@ -1,0 +1,83 @@
+syntax = "proto3";
+package matchmaker.outcomes.v1;
+
+import "matchmaker/outcomes/v1/outcome.proto";
+
+// Ordered outcome feed for consumers declared in server configuration.
+// Delivery is at least once and in order per queue incarnation: after a
+// reconnect or a leader change, everything after the last acknowledgement is
+// sent again, so consumers de-duplicate on (queue, incarnation, sequence).
+service OutcomeService {
+  // Streams the consumer's outcomes across all of its queues. Several
+  // connections may use one consumer name: one receives batches, the others
+  // wait and take over from the last acknowledgement when it closes.
+  rpc StreamOutcomes(StreamOutcomesRequest) returns (stream StreamOutcomesResponse);
+  // Advances the consumer's cursor on one queue incarnation. Quorum durable.
+  rpc AckOutcomes(AckOutcomesRequest) returns (AckOutcomesResponse);
+  // Bounded retained history; does not create retention entitlement.
+  rpc ReadHistory(ReadOutcomeHistoryRequest) returns (OutcomeHistory);
+}
+
+message StreamOutcomesRequest {
+  string consumer = 1;
+}
+message StreamOutcomesResponse {
+  oneof event {
+    QueueBatch batch = 1;
+    // Sent periodically, also while this connection waits as a standby.
+    Keepalive keepalive = 2;
+  }
+}
+message Keepalive {
+  // Whether this connection currently receives the consumer's batches.
+  bool active = 1;
+}
+message OutcomeGap {
+  // Inclusive range a best-effort consumer will never receive.
+  uint64 first_sequence = 1;
+  uint64 last_sequence = 2;
+}
+message SequencedOutcome {
+  uint64 sequence = 1;
+  Outcome outcome = 2;
+}
+// Outcomes of one queue incarnation in sequence order, after the consumer's
+// last acknowledgement. Sequences are contiguous except for lifecycle events
+// the consumer did not opt into, which are skipped without a gap. Webhook
+// bodies use this same message.
+message QueueBatch {
+  string deployment_id = 1;
+  string queue_id = 2;
+  string queue_incarnation = 3;
+  // Opaque; binds acknowledgements to this connection's turn as the active one.
+  string delivery_token = 4;
+  // Outcomes dropped for a best-effort consumer before `outcomes`.
+  // Acknowledging past it accepts the loss.
+  OutcomeGap gap = 5;
+  repeated SequencedOutcome outcomes = 6;
+}
+message AckOutcomesRequest {
+  string consumer = 1;
+  string queue_id = 2;
+  string queue_incarnation = 3;
+  // Everything up to and including this sequence has been handled. Lower
+  // values than an earlier acknowledgement are harmless.
+  uint64 through_sequence = 4;
+  string delivery_token = 5;
+}
+message AckOutcomesResponse {}
+message ReadOutcomeHistoryRequest {
+  string queue_id = 1;
+  string queue_incarnation = 2;
+  uint64 after_sequence = 3;
+  uint32 max_outcomes = 4;
+  uint64 max_bytes = 5;
+}
+message OutcomeHistory {
+  string deployment_id = 1;
+  string queue_incarnation = 2;
+  uint64 retained_from = 3;
+  repeated SequencedOutcome outcomes = 4;
+  // Explicitly reports history no longer retained after requested sequence.
+  OutcomeGap gap = 5;
+}

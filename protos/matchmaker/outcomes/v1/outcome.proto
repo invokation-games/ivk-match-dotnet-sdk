@@ -22,15 +22,24 @@ message Outcome {
     BackfillRequestsRemoved backfill_requests_removed = 15;
     TicketOrphaned ticket_orphaned = 16;
     BackfillRequestOrphaned backfill_request_orphaned = 17;
+    // Lifecycle events, sent only to best-effort consumers that opt in.
+    TicketCreated ticket_created = 18;
+    TicketsCancelled tickets_cancelled = 19;
+    TicketsReactivated tickets_reactivated = 20;
   }
 }
 
 message MatchCreated {
   matchmaker.core.v1.Match match = 1;
+  // Engine identity at commit time; retained outcomes outlive configuration changes.
+  // Empty means unknown: consumers must not infer it from the current queue.
+  string engine_id = 2;
 }
 
 message BackfillCreated {
   matchmaker.core.v1.Backfill backfill = 1;
+  // Engine identity at commit time, as for MatchCreated.
+  string engine_id = 2;
 }
 
 message OutcomeBatch {
@@ -47,7 +56,7 @@ message TicketsExpired {
 message TicketsRemoved {
   OutcomeBatch batch = 1;
   repeated string ticket_ids = 2;
-  RemovalReason reason = 3;
+  matchmaker.core.v1.RemovalReason reason = 3;
 }
 
 message BackfillRequestsExpired {
@@ -58,18 +67,23 @@ message BackfillRequestsExpired {
 message BackfillRequestsRemoved {
   OutcomeBatch batch = 1;
   repeated string backfill_request_ids = 2;
-  RemovalReason reason = 3;
+  matchmaker.core.v1.RemovalReason reason = 3;
 }
 
-enum RemovalReason {
-  REMOVAL_REASON_UNSPECIFIED = 0;
-  REMOVAL_REASON_CLEAR_COMMAND = 1;
-  REMOVAL_REASON_QUEUE_CONFIG_CHANGED = 2;
-  REMOVAL_REASON_QUEUE_RETIRED = 3;
-  // A ruleset's engine params were hot-reloaded in place and the new params
-  // strand a previously-valid pooled ticket (e.g. an `attr_filter` change it
-  // no longer satisfies). The pool revalidation sweep removes it.
-  REMOVAL_REASON_RULESET_PARAMS_CHANGED = 4;
+message TicketCreated {
+  matchmaker.core.v1.Ticket ticket = 1;
+}
+
+message TicketsCancelled {
+  OutcomeBatch batch = 1;
+  repeated string ticket_ids = 2;
+}
+
+// Tickets of `match_id` put back into the pool.
+message TicketsReactivated {
+  OutcomeBatch batch = 1;
+  repeated string ticket_ids = 2;
+  string match_id = 3;
 }
 
 // Emitted when a ticket cannot be hydrated into a queue's typed pool because
