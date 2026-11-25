@@ -8,12 +8,9 @@ service MatchmakerService {
   rpc CreateTicket(CreateTicketRequest) returns (CreateTicketResponse) {}
   rpc CreateBackfillRequest(CreateBackfillRequestRequest) returns (CreateBackfillRequestResponse) {}
   rpc CancelTicket(CancelTicketRequest) returns (CancelTicketResponse) {}
+  rpc GetTicket(GetTicketRequest) returns (GetTicketResponse) {}
   rpc CancelBackfillRequests(CancelBackfillRequestsRequest) returns (CancelBackfillRequestsResponse) {}
   rpc ReactivateTickets(ReactivateTicketsRequest) returns (ReactivateTicketsResponse) {}
-
-  // Debug: Query tickets from the in-memory pool.
-  // Useful for debugging long-waiting tickets.
-  rpc ListPoolTickets(ListPoolTicketsRequest) returns (ListPoolTicketsResponse) {}
 
   // ClearQueuePool clears all tickets and backfill requests from the pool for a specific queue.
   // This is primarily used for E2E testing to ensure a clean state between test runs.
